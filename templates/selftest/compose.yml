@@ -1,0 +1,16 @@
+# Dummy-App fuer den Selbsttest des Deploys (nginx). IMAGE_TAG wird vom Deploy gesetzt und hier nur als Label
+# genutzt, damit die Pflichtvariable geprueft wird. Nur auf localhost gebunden.
+name: selftest
+services:
+  web:
+    image: nginx:1.29-alpine
+    ports:
+      - "127.0.0.1:18080:80"
+    mem_limit: 32m
+    labels:
+      selftest.image-tag: "${IMAGE_TAG:?IMAGE_TAG fehlt}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

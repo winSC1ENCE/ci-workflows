@@ -1,0 +1,25 @@
+name: selftest
+
+# Selbsttest des Deploys mit einer Dummy-App (nginx). Manuell starten. Variante "fail" nutzt einen
+# absichtlich fehlschlagenden Healthcheck und prueft damit den Rollback (der Lauf muss rot enden).
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "ok = gesunder Deploy, fail = Healthcheck schlaegt fehl (Rollback-Test)"
+        type: choice
+        options: [ok, fail]
+        default: ok
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy-ssh.yml
+    with:
+      app: selftest
+      environment: production
+      compose-file: ${{ inputs.variant == 'fail' && 'templates/selftest/compose-fail.yml' || 'templates/selftest/compose.yml' }}
+      health-path: /selftest/health
