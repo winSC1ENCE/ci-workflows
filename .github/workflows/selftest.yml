@@ -23,3 +23,6 @@ jobs:
       environment: production
       compose-file: ${{ inputs.variant == 'fail' && 'templates/selftest/compose-fail.yml' || 'templates/selftest/compose.yml' }}
       health-path: /selftest/health
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}

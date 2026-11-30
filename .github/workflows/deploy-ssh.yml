@@ -1,9 +1,9 @@
 name: deploy-ssh
 
 # Reusable Workflow: Deploy per SSH an einen forced command auf dem Zielserver.
-# Secrets (Environment): DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS. Variablen (Environment): DEPLOY_HOST, DEPLOY_USER, DEPLOY_URL.
-# Die Secrets sind in workflow_call deklariert (ohne sie sieht der Workflow keine Secrets) und kommen aus dem
-# Environment, das der Job unten benennt. Der Caller muss sie nicht uebergeben.
+# Secrets (vom Caller uebergeben, Repository-Secrets): DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS.
+# Variablen (Environment des Callers): DEPLOY_HOST, DEPLOY_USER, DEPLOY_URL.
+# Environment-Secrets sind in einem wiederverwendeten Workflow nicht nutzbar (der Aufruf-Job darf kein environment haben).
 
 on:
   workflow_call:
@@ -14,8 +14,8 @@ on:
       health-path:  { required: true,  type: string }
       ready-path:   { required: false, type: string, default: "" }
     secrets:
-      DEPLOY_SSH_KEY:     { required: false }
-      DEPLOY_KNOWN_HOSTS: { required: false }
+      DEPLOY_SSH_KEY:     { required: true }
+      DEPLOY_KNOWN_HOSTS: { required: true }
 
 permissions:
   contents: read
