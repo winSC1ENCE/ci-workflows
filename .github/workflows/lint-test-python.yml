@@ -1,0 +1,64 @@
+name: lint-test-python
+
+# Reusable Workflow: Python mit uv (Lockfile Pflicht), ruff, optional black, mypy, bandit, pytest mit Coverage-Minimum.
+
+on:
+  workflow_call:
+    inputs:
+      working-directory: { required: false, type: string, default: "." }
+      python-version:    { required: false, type: string, default: "3.13" }
+      black:             { required: false, type: boolean, default: false }
+      mypy-args:         { required: false, type: string, default: "--strict ." }
+      bandit-args:       { required: false, type: string, default: "" }
+      pytest-args:       { required: false, type: string, default: "" }
+      coverage-min:      { required: false, type: string, default: "" }
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - name: Install Python and dependencies
+        env:
+          PYTHON_VERSION: ${{ inputs.python-version }}
+        run: |
+          uv python install "$PYTHON_VERSION"
+          uv sync --locked --python "$PYTHON_VERSION"
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Black
+        if: inputs.black
+        run: uv run black --check .
+      - name: Mypy
+        env:
+          MYPY_ARGS: ${{ inputs.mypy-args }}
+        run: |
+          read -r -a args <<< "$MYPY_ARGS"
+          uv run mypy "${args[@]}"
+      - name: Bandit
+        if: inputs.bandit-args != ''
+        env:
+          BANDIT_ARGS: ${{ inputs.bandit-args }}
+        run: |
+          read -r -a args <<< "$BANDIT_ARGS"
+          uv run bandit -q "${args[@]}"
+      - name: Pytest
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest-args }}
+          COVERAGE_MIN: ${{ inputs.coverage-min }}
+        run: |
+          read -r -a args <<< "$PYTEST_ARGS"
+          if [ -n "$COVERAGE_MIN" ]; then args+=(--cov --cov-fail-under="$COVERAGE_MIN"); fi
+          uv run pytest "${args[@]}"

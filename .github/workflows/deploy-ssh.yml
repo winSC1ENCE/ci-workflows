@@ -1,0 +1,63 @@
+name: deploy-ssh
+
+# Reusable Workflow: Deploy per SSH an einen forced command auf dem Zielserver.
+# Secrets (Environment): DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS. Variablen (Environment): DEPLOY_HOST, DEPLOY_USER, DEPLOY_URL.
+# Die Secrets werden nicht als workflow_call-Secrets deklariert, sondern kommen aus dem Environment des Callers.
+
+on:
+  workflow_call:
+    inputs:
+      app:          { required: true,  type: string }
+      environment:  { required: true,  type: string }
+      compose-file: { required: true,  type: string }
+      health-path:  { required: true,  type: string }
+      ready-path:   { required: false, type: string, default: "" }
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.app }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy (forced command validates app, tag and compose file)
+        env:
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          APP: ${{ inputs.app }}
+          COMPOSE_FILE: ${{ inputs.compose-file }}
+          TAG: ${{ github.sha }}
+        run: |
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "$APP $TAG" < "$COMPOSE_FILE"
+      - name: External smoke test
+        env:
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+          HEALTH_PATH: ${{ inputs.health-path }}
+          READY_PATH: ${{ inputs.ready-path }}
+        run: |
+          for path in "$HEALTH_PATH" "$READY_PATH"; do
+            [ -z "$path" ] && continue
+            ok=0
+            for _ in $(seq 1 12); do
+              if curl -fsS --max-time 10 "$DEPLOY_URL$path" >/dev/null; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" != 1 ]; then echo "Smoke-Test fehlgeschlagen: $path" >&2; exit 1; fi
+          done
