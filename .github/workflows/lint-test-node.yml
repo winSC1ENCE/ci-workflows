@@ -1,0 +1,50 @@
+name: lint-test-node
+
+# Reusable Workflow: Node mit npm ci, danach die angegebenen npm-Skripte der Reihe nach, optional Playwright.
+
+on:
+  workflow_call:
+    inputs:
+      working-directory: { required: false, type: string, default: "." }
+      node-version:      { required: false, type: string, default: "22" }
+      scripts:           { required: false, type: string, default: "lint test" }
+      playwright:        { required: false, type: boolean, default: false }
+      e2e-script:        { required: false, type: string, default: "test:e2e" }
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Skripte
+        env:
+          SCRIPTS: ${{ inputs.scripts }}
+        run: |
+          for script in $SCRIPTS; do
+            echo "::group::npm run $script"
+            npm run "$script"
+            echo "::endgroup::"
+          done
+      - name: Playwright
+        if: inputs.playwright
+        env:
+          E2E_SCRIPT: ${{ inputs.e2e-script }}
+        run: |
+          npx playwright install --with-deps chromium
+          npm run "$E2E_SCRIPT"
