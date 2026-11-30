@@ -36,7 +36,7 @@ SSH an einen forced command auf dem Zielserver, uebertraegt die Compose-Datei pe
 | `health-path` | ja | | z. B. `/health` |
 | `ready-path` | nein | leer | zweiter Pfad |
 
-Aus dem Environment des aufrufenden Repos: Secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, Variablen `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_URL`. Die Secrets sind in `workflow_call` deklariert (optional), weil der Workflow sie sonst nicht sieht (der erste Selbsttest lief mit leeren Secrets). Der Caller muss sie nicht uebergeben, sie kommen aus dem Environment, das der Job benennt.
+Secrets `DEPLOY_SSH_KEY` und `DEPLOY_KNOWN_HOSTS` legt das aufrufende Repo als **Repository-Secrets** an und uebergibt sie im Aufruf (`secrets:`). Variablen `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_URL` kommen aus dem Environment des aufrufenden Repos. Environment-Secrets sind in einem wiederverwendeten Workflow nicht nutzbar (im Selbsttest kamen sie leer an, auch mit Deklaration in `workflow_call`): Der Aufruf-Job darf kein `environment` haben und kann sie deshalb nicht lesen.
 
 ## lint-test-python.yml
 uv (`uv sync --locked`), `ruff check`, optional `black --check`, `mypy`, optional `bandit`, `pytest`.
