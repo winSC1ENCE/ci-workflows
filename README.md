@@ -61,3 +61,6 @@ uv (`uv sync --locked`), `ruff check`, optional `black --check`, `mypy`, optiona
 | `scripts` | `lint test` | Leerzeichen-getrennte npm-Skripte, z. B. `lint typecheck test build` |
 | `playwright` | `false` | Chromium installieren und E2E-Skript ausfuehren |
 | `e2e-script` | `test:e2e` | npm-Skript fuer E2E |
+
+## Selbsttest
+`.github/workflows/selftest.yml` (manuell starten) deployt eine Dummy-App (`templates/selftest/compose.yml`, nginx) ueber `deploy-ssh.yml` ins Environment `production` dieses Repos. Variante `fail` nutzt `templates/selftest/compose-fail.yml` mit absichtlich fehlschlagendem Healthcheck und muss rot enden (Rollback-Test). Die Secrets und Variablen des Environments gehoeren nur fuer die Dauer des Tests hierher und werden danach geloescht.
