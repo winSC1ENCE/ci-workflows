@@ -18,7 +18,7 @@ jobs:
 Alle Actions sind auf Commit-SHA gepinnt (Kommentar mit Version). Geprueft mit `actionlint` (Docker-Image `rhysd/actionlint`, enthaelt shellcheck). Werte aus Inputs, Secrets und Variablen gehen immer ueber `env:` an die Schritte, nie direkt in `run:`.
 
 ## build-push.yml
-Buildx-Build und Push nach `ghcr.io/<owner>/<name>` (Name kleingeschrieben). Tags: `<git-sha>` (40 Zeichen), `main` (nur Default-Branch), `vX.Y.Z` bei Release-Tag. `packages: write` nur in diesem Workflow, Login mit `GITHUB_TOKEN`.
+Buildx-Build und Push nach `ghcr.io/<owner>/<name>` (Name kleingeschrieben). Tags: `<git-sha>` (40 Zeichen), `main` (nur Default-Branch), `vX.Y.Z` bei Release-Tag. `packages: write` nur in diesem Workflow, Login mit `GITHUB_TOKEN`. Check-Name pro Image fest `build (<name>)` (ohne Build-Args), geeignet als Pflicht-Check in Rulesets.
 
 | Input | Pflicht | Standard | Bedeutung |
 |---|---|---|---|

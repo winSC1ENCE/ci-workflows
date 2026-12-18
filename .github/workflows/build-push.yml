@@ -16,6 +16,9 @@ permissions:
 
 jobs:
   build:
+    # Fixed name: without it GitHub appends every matrix value (e.g. build-args with
+    # VITE_SENTRY_DSN=...) to the check name, which cannot be a stable required check.
+    name: build (${{ matrix.image.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
